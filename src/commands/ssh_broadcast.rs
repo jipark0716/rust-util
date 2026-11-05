@@ -1,11 +1,13 @@
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use anyhow::{Context, bail};
 use russh::keys::{PrivateKeyWithHashAlg, PublicKeyOrCertificate, load_secret_key};
 use russh::{ChannelMsg, client};
+use indicatif::{ProgressBar, ProgressStyle};
 use serde::Serialize;
 
 #[derive(clap::Args)]
@@ -201,10 +203,26 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
     let config = Arc::new(client::Config::default());
     let timeout = Duration::from_secs(args.timeout);
 
+    // 진행 상황은 stderr에 표시 (stdout JSON과 분리, 터미널이 아니면 자동으로 숨김)
+    let pb = ProgressBar::new(args.targets.len() as u64)
+        .with_prefix("0 ✘0")
+        .with_message(format!("베스천 접속 중 ({})", args.bastion_host));
+    pb.set_style(
+        ProgressStyle::with_template(
+            "{spinner:.green} [{elapsed_precise}] [{bar:30.cyan/blue}] {pos}/{len} ✔{prefix} {msg}",
+        )
+        .expect("valid template")
+        .progress_chars("=> "),
+    );
+    pb.enable_steady_tick(Duration::from_millis(100));
+    let ok_count = Arc::new(AtomicUsize::new(0));
+    let fail_count = Arc::new(AtomicUsize::new(0));
+
     let results = match tokio::time::timeout(timeout, connect_bastion(&args, config.clone())).await
     {
         Ok(Ok(bastion)) => {
             let bastion = Arc::new(bastion);
+            pb.set_message("실행 중");
             let default_identity = args
                 .identity
                 .as_ref()
@@ -218,6 +236,9 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
                     let config = config.clone();
                     let command = args.command.clone();
                     let identity = target.identity.clone().or_else(|| default_identity.clone());
+                    let pb = pb.clone();
+                    let ok_count = ok_count.clone();
+                    let fail_count = fail_count.clone();
                     tokio::spawn(async move {
                         let res = tokio::time::timeout(
                             timeout,
@@ -225,7 +246,20 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
                         )
                         .await
                         .unwrap_or_else(|_| Err(anyhow::anyhow!("타임아웃 ({}초)", timeout.as_secs())));
-                        to_result(&target, res)
+                        let result = to_result(&target, res);
+                        if result.success {
+                            ok_count.fetch_add(1, Ordering::Relaxed);
+                        } else {
+                            fail_count.fetch_add(1, Ordering::Relaxed);
+                        }
+                        pb.set_prefix(format!(
+                            "{} ✘{}",
+                            ok_count.load(Ordering::Relaxed),
+                            fail_count.load(Ordering::Relaxed)
+                        ));
+                        pb.set_message(format!("완료: {}", target.host));
+                        pb.inc(1);
+                        result
                     })
                 })
                 .collect();
@@ -245,6 +279,7 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
         ),
     };
 
+    pb.finish_and_clear();
     println!("{}", serde_json::to_string(&results)?);
     Ok(())
 }
