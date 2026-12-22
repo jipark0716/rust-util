@@ -8,4 +8,6 @@ default = []
 batch = ["dep:tokio"]
 
 [dependencies]
-tokio = { version = "1.54.1", features = [], optional = true }
+tokio = { version = "1.54.1", features = ["sync"], optional = true }
+thiserror = "2.0.21"
+async-trait = "0.1.92"
