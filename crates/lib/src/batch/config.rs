@@ -1,3 +1,4 @@
+use std::iter::Product;
 use crate::batch::service;
 use crate::batch::service::{Flusher, Producer};
 
@@ -18,6 +19,6 @@ impl Default for BatchConfig {
 }
 impl BatchConfig {
     pub fn create<T>(self, flusher: impl Flusher<T>) -> Producer<T> {
-        service::new(self, flusher)
+        service::new::<T>(self, flusher)
     }
 }
