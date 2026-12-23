@@ -489,6 +489,7 @@ dependencies = [
  "clickhouse",
  "ctor",
  "lib",
+ "serde",
  "thiserror",
  "tokio",
  "tracing",

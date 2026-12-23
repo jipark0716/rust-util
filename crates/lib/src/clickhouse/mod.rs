@@ -1,14 +1,9 @@
-use clickhouse::Client;
-use crate::batch::Flusher;
+mod entity;
+mod flusher;
 
-pub struct DBFlusher {
-    client: Client
-}
+pub use entity::Entity;
+pub use flusher::Flusher;
+pub use flusher::FlusherFactory;
 
-// #[async_trait::async_trait]
-// impl <T: Send> Flusher<T> for DBFlusher {
-//     async fn flush(&self, batch: Vec<T>) {
-//         let buffer = self.client.insert::<T>("").await;
-//
-//     }
-// }
+#[cfg(test)]
+mod test;
