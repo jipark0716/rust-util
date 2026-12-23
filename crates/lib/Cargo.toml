@@ -6,12 +6,17 @@ edition = "2024"
 [features]
 default = []
 batch = ["dep:tokio"]
+clickhouse = ["dep:clickhouse", "batch"]
 
 [dependencies]
 tokio = { version = "1.54.1", features = ["sync", "time", "rt"], optional = true }
+clickhouse = { version = "0.15", features = [], optional = true}
 thiserror = "2.0.21"
 async-trait = "0.1.92"
+tracing = "0.1"
 
 [dev-dependencies]
 tokio = { version = "1.54.1", features = ["macros", "rt", "test-util"] }
-lib = { path = ".", features = ["batch"] }
+lib = { path = ".", features = ["clickhouse", "batch"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ctor = "1.0.15"

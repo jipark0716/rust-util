@@ -46,6 +46,11 @@ pub async fn execute<T>(flusher: impl Flusher<T>, config: BatchConfig, mut recei
 
 pub(super) fn new<T: Send + 'static>(config: BatchConfig, flusher: impl Flusher<T>) -> (Producer<T>, JoinHandle<()>)
 {
+    tracing::info!(
+        item_type = std::any::type_name::<T>(),
+        "spawning batch service"
+    );
+
     let (sender, receiver) = mpsc::channel::<T>(config.buffer_size);
 
     let handle = tokio::spawn(async move { execute(flusher, config, receiver).await });
