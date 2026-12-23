@@ -1,4 +1,4 @@
-use std::iter::Product;
+use tokio::task::JoinHandle;
 use crate::batch::service;
 use crate::batch::service::{Flusher, Producer};
 
@@ -18,7 +18,7 @@ impl Default for BatchConfig {
     }
 }
 impl BatchConfig {
-    pub fn create<T>(self, flusher: impl Flusher<T>) -> Producer<T> {
+    pub fn create<T: Send + 'static>(self, flusher: impl Flusher<T>) -> (Producer<T>, JoinHandle<()>) {
         service::new::<T>(self, flusher)
     }
 }

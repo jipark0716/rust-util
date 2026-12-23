@@ -11,3 +11,7 @@ batch = ["dep:tokio"]
 tokio = { version = "1.54.1", features = ["sync", "time", "rt"], optional = true }
 thiserror = "2.0.21"
 async-trait = "0.1.92"
+
+[dev-dependencies]
+tokio = { version = "1.54.1", features = ["macros", "rt", "test-util"] }
+lib = { path = ".", features = ["batch"] }
