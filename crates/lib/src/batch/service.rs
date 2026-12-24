@@ -1,30 +1,36 @@
+use crate::batch::{BatchConfig, BatchError};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 use tokio::time::{timeout_at, Instant};
-use crate::batch::{BatchConfig, BatchError};
 
 pub struct Producer<T> {
     sender: mpsc::Sender<T>,
 }
 
-impl <T> Clone for Producer<T> {
+impl<T> Clone for Producer<T> {
     fn clone(&self) -> Self {
-        Self { sender: self.sender.clone() }
+        Self {
+            sender: self.sender.clone(),
+        }
     }
 }
 
-impl <T> Producer<T> {
+impl<T> Producer<T> {
     pub async fn produce(&self, row: T) -> Result<(), BatchError> {
         self.sender.send(row).await.map_err(|_| BatchError::Closed)
     }
 }
 
 #[async_trait::async_trait]
-pub trait Flusher<T> : Send + Sync + 'static {
+pub trait Flusher<T>: Send + Sync + 'static {
     async fn flush(&self, batch: Vec<T>);
 }
 
-pub async fn execute<T>(flusher: impl Flusher<T>, config: BatchConfig, mut receiver: mpsc::Receiver<T>) {
+pub async fn execute<T>(
+    flusher: impl Flusher<T>,
+    config: BatchConfig,
+    mut receiver: mpsc::Receiver<T>,
+) {
     loop {
         let mut buf = Vec::<T>::with_capacity(config.batch_size);
         if receiver.recv_many(&mut buf, config.batch_size).await == 0 {
@@ -44,12 +50,12 @@ pub async fn execute<T>(flusher: impl Flusher<T>, config: BatchConfig, mut recei
     }
 }
 
-pub(super) fn new<T: Send + 'static>(config: BatchConfig, flusher: impl Flusher<T>) -> (Producer<T>, JoinHandle<()>)
-{
-    tracing::info!(
-        item_type = std::any::type_name::<T>(),
-        "spawning batch service"
-    );
+#[tracing::instrument(name = "batch.new", skip_all, fields(type = std::any::type_name::<T>()))]
+pub(super) fn new<T: Send + 'static>(
+    config: BatchConfig,
+    flusher: impl Flusher<T>,
+) -> (Producer<T>, JoinHandle<()>) {
+    tracing::info!("spawning batch service");
 
     let (sender, receiver) = mpsc::channel::<T>(config.buffer_size);
 

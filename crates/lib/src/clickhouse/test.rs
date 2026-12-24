@@ -1,4 +1,4 @@
-use super::flusher::is_transient;
+use super::entity::is_transient;
 use super::{Entity, FlusherFactory};
 use crate::batch::Flusher;
 use clickhouse::error::Error;
