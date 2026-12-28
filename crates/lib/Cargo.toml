@@ -5,8 +5,10 @@ edition = "2024"
 
 [features]
 default = []
+block = ["dep:tokio", "tokio/rt-multi-thread"]
 batch = ["dep:tokio"]
 clickhouse = ["dep:clickhouse", "batch"]
+subscriber = ["dep:tracing-subscriber", "clickhouse", "block"]
 
 [dependencies]
 tokio = { version = "1.54.1", features = ["sync", "time", "rt"], optional = true }
@@ -14,13 +16,14 @@ clickhouse = { version = "0.15", features = [], optional = true }
 thiserror = "2.0.21"
 async-trait = "0.1.92"
 tracing = "0.1"
-serde = "1.0"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"], optional = true }
+serde = { version = "1.0", features = ["derive"] }
 tokio-retry = "0.3"
 
 [dev-dependencies]
 clickhouse = { version = "0.15", features = ["test-util"] }
 serde = { version = "1.0", features = ["derive"] }
 tokio = { version = "1.54.1", features = ["macros", "rt", "test-util"] }
-lib = { path = ".", features = ["clickhouse", "batch"] }
+lib = { path = ".", features = ["clickhouse", "batch", "subscriber"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 ctor = "1.0.15"

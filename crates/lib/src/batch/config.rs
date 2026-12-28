@@ -3,9 +3,9 @@ use crate::batch::service;
 use crate::batch::service::{Flusher, Producer};
 
 pub struct BatchConfig {
-    pub(super) buffer_size: usize,
-    pub(super) max_flush_term: std::time::Duration,
-    pub(super) batch_size: usize,
+    pub(crate) buffer_size: usize,
+    pub(crate) max_flush_term: std::time::Duration,
+    pub(crate) batch_size: usize,
 }
 
 impl Default for BatchConfig {

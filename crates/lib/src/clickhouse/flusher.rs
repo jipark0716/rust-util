@@ -25,7 +25,7 @@ impl FlusherFactory for Client {
 
 #[async_trait::async_trait]
 impl<T: Entity> batch::Flusher<T> for Flusher {
-    #[tracing::instrument(name = "clickhouse.flush", skip_all, fields(table = T::table()))]
+    #[tracing::instrument(level = "error", name = "clickhouse.flush", skip_all, fields(table = T::table()))]
     async fn flush(&self, batch: Vec<T>) {
         let strategy = ExponentialBackoff::from_millis(2)
             .factor(100)

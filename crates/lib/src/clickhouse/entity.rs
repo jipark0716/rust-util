@@ -1,6 +1,7 @@
 use clickhouse::error::Error;
 use clickhouse::{Client, RowOwned, RowWrite};
 use serde::Serialize;
+use tokio::task::consume_budget;
 use tokio_retry::Condition;
 
 pub trait Entity: Serialize + Send + Sync + RowOwned + RowWrite {
@@ -19,6 +20,7 @@ impl ClickhouseExt for Client {
 
         for row in batch {
             insert.write(row).await?;
+            consume_budget().await;
         }
 
         insert.end().await

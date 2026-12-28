@@ -4,6 +4,9 @@ pub mod batch;
 #[cfg(feature = "clickhouse")]
 pub mod clickhouse;
 
+#[cfg(feature = "subscriber")]
+pub mod subscriber;
+
 pub mod util;
 
 #[cfg(test)]
