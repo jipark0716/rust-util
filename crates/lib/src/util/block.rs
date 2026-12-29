@@ -6,8 +6,12 @@ use tokio::task::{block_in_place, unconstrained};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(1);
 
-pub trait BlockExt: Future + Sized {
-    fn block(self) -> Self::Output {
+pub trait BlockExt: Future {
+    fn block(self) -> Self::Output;
+}
+
+impl<F: Future> BlockExt for F {
+    fn block(self) -> F::Output {
         let mut future = pin!(self);
 
         if let Poll::Ready(output) = poll(future.as_mut()) {
@@ -16,13 +20,10 @@ pub trait BlockExt: Future + Sized {
 
         match Handle::try_current().map(|handle| handle.runtime_flavor()) {
             Ok(RuntimeFlavor::MultiThread) => block_in_place(|| wait(future)),
-            // 양보할 수 없는 런타임에서는 coop 예산이 다시 채워지지 않는다.
             _ => wait(pin!(unconstrained(future))),
         }
     }
 }
-
-impl<F: Future> BlockExt for F {}
 
 fn poll<F: Future>(future: Pin<&mut F>) -> Poll<F::Output> {
     future.poll(&mut Context::from_waker(Waker::noop()))
