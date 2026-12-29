@@ -2,8 +2,8 @@ mod entity;
 mod layer;
 mod visitor;
 
-pub use entity::{CREATE_TABLE, TracingLog};
-pub use layer::{ClickhouseLayer, ShutdownHandle};
+pub use entity::{TracingLog, CREATE_TABLE};
+pub use layer::ClickhouseLayer;
 
 #[cfg(test)]
 mod test;

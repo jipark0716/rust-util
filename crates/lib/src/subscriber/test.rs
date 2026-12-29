@@ -1,3 +1,4 @@
+use crate::util::shutdown::Shutdown;
 use super::{CREATE_TABLE, ClickhouseLayer, TracingLog};
 use crate::batch::BatchConfig;
 use clickhouse::Client;

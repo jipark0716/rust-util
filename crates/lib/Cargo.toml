@@ -5,10 +5,10 @@ edition = "2024"
 
 [features]
 default = []
-block = ["dep:tokio", "tokio/rt-multi-thread"]
+util = ["dep:tokio", "tokio/rt-multi-thread"]
 batch = ["dep:tokio"]
 clickhouse = ["dep:clickhouse", "batch"]
-subscriber = ["dep:tracing-subscriber", "clickhouse", "block"]
+subscriber = ["dep:tracing-subscriber", "clickhouse", "util"]
 
 [dependencies]
 tokio = { version = "1.54.1", features = ["sync", "time", "rt"], optional = true }

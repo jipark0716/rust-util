@@ -1,3 +1,4 @@
+use lib::util::shutdown::Shutdown;
 use clickhouse::Client;
 use lib::batch::BatchConfig;
 use lib::subscriber::ClickhouseLayer;

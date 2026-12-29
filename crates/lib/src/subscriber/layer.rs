@@ -2,6 +2,7 @@ use super::entity::TracingLog;
 use super::visitor::Fields;
 use crate::batch::{BatchConfig, Producer};
 use crate::clickhouse::{Entity, FlusherFactory};
+use crate::util::shutdown::Shutdown;
 use crate::util::BlockExt;
 use clickhouse::Client;
 use std::sync::{Arc, PoisonError, RwLock};
@@ -49,15 +50,14 @@ pub struct ClickhouseLayer {
 /// 전역 subscriber는 drop되지 않으므로, 종료 전에 [`shutdown`](Self::shutdown)을
 /// 호출해야 버퍼에 남은 로그가 저장된다.
 #[must_use = "call `shutdown` before exit, or buffered logs are lost"]
-pub struct ShutdownHandle {
+struct ShutdownHandle {
     producer: SharedProducer,
     worker: JoinHandle<()>,
 }
 
-impl ShutdownHandle {
-    /// 수집을 멈추고 남은 로그가 모두 flush될 때까지 기다린다.
-    pub async fn shutdown(self) -> Result<(), JoinError> {
-        // 마지막 sender가 사라져야 worker가 종료된다.
+#[async_trait::async_trait]
+impl Shutdown for ShutdownHandle {
+    async fn shutdown(self) -> Result<(), JoinError> {
         self.producer
             .write()
             .unwrap_or_else(PoisonError::into_inner)
@@ -71,7 +71,7 @@ impl ClickhouseLayer {
     /// 배치 worker를 spawn하므로 tokio 런타임 안에서 호출해야 한다.
     ///
     /// 버퍼가 가득 찼을 때 worker에 양보할 수 있도록 multi-thread 런타임을 써야 한다.
-    pub fn new(client: &Client, config: BatchConfig) -> (Self, ShutdownHandle) {
+    pub fn new(client: &Client, config: BatchConfig) -> (Self, impl Shutdown) {
         let (producer, worker) = config.create(client.create_flusher());
         let producer = Arc::new(RwLock::new(Some(producer)));
 

@@ -7,6 +7,7 @@ pub mod clickhouse;
 #[cfg(feature = "subscriber")]
 pub mod subscriber;
 
+#[cfg(feature = "util")]
 pub mod util;
 
 #[cfg(test)]

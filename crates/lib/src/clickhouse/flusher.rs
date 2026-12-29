@@ -1,7 +1,6 @@
 use crate::batch;
 use crate::clickhouse::entity::{ClickhouseExt, RetryCondition};
 use crate::clickhouse::Entity;
-use clickhouse::error::Error;
 use clickhouse::Client;
 use std::time::Duration;
 use tokio_retry::strategy::{jitter, ExponentialBackoff};
