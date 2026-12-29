@@ -113,7 +113,7 @@ where
 
         let producer = self.producer.read().unwrap_or_else(PoisonError::into_inner);
         if let Some(producer) = producer.as_ref() {
-            // todo 실패 문자열 로그
+            // todo 실패 파일 로그
             let _ = producer.produce(log).block();
         }
     }
